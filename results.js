@@ -1,4 +1,4 @@
-// Tables 1 and 2 in paper.pdf (page 5). Each score follows the method order below.
+// Tables 1 and 2 in paper.pdf (page 5). Each score follows the method order of its table.
 // null = not evaluated. A dagger marks a result reproduced by the paper authors.
 // Keep the original rankings separate because the displayed means are rounded.
 const methods = ["HER+DDPG", "HER-EBP", "CHER", "DTGSH", "CRL", "QRL", "TD-InfoNCE", "ARCPO"];
@@ -81,5 +81,54 @@ const normalizedAuc = [
     family: "PointMaze", task: "PointMaze (4 tasks)",
     scores: ["0.001", "0.327", "0.307", "0.159", "0.612", null, "0.178", "0.799"],
     best: ["ARCPO"], second: "CRL"
+  },
+];
+
+// JaxGCRL table in paper.pdf (page 12). These tasks use the JaxGCRL reference baselines.
+const jaxgcrlMethods = ["PPO", "SAC", "SAC+HER", "TD3", "TD3+HER", "CRL", "ARCPO"];
+
+const jaxgcrlSuccessRates = [
+  {
+    family: "JaxGCRL", task: "Pusher Easy",
+    scores: ["0.023 ± 0.011", "0.592 ± 0.383", "0.692 ± 0.174", "0.893 ± 0.008", "0.435 ± 0.475", "0.037 ± 0.021", "0.877 ± 0.053"],
+    best: ["TD3"], second: "ARCPO"
+  },
+  {
+    family: "JaxGCRL", task: "Pusher Hard",
+    scores: ["0.009 ± 0.002", "0.290 ± 0.200", "0.254 ± 0.259", "0.229 ± 0.269", "0.586 ± 0.185", "0.184 ± 0.259", "0.658 ± 0.018"],
+    best: ["ARCPO"], second: "TD3+HER"
+  },
+  {
+    family: "JaxGCRL", task: "Simple Big Maze",
+    scores: ["0.127 ± 0.062", "0.600 ± 0.121", "0.700 ± 0.131", "0.461 ± 0.506", "0.137 ± 0.248", "0.755 ± 0.111", "0.941 ± 0.031"],
+    best: ["ARCPO"], second: "CRL"
+  },
+  {
+    family: "JaxGCRL", task: "Cheetah",
+    scores: ["0.748 ± 0.496", "1.000 ± 0.000", "0.999 ± 0.001", "0.999 ± 0.001", "0.999 ± 0.001", "0.671 ± 0.246", "1.000 ± 0.000"],
+    best: ["SAC", "ARCPO"], second: ["SAC+HER", "TD3"]
+  },
+];
+
+const jaxgcrlAuc = [
+  {
+    family: "JaxGCRL", task: "Pusher Easy",
+    scores: ["0.019 ± 0.002", "0.300 ± 0.213", "0.258 ± 0.121", "0.486 ± 0.131", "0.198 ± 0.210", "0.020 ± 0.002", "0.706 ± 0.033"],
+    best: ["ARCPO"], second: "TD3"
+  },
+  {
+    family: "JaxGCRL", task: "Pusher Hard",
+    scores: ["0.009 ± 0.003", "0.127 ± 0.076", "0.096 ± 0.121", "0.087 ± 0.090", "0.245 ± 0.120", "0.060 ± 0.080", "0.528 ± 0.017"],
+    best: ["ARCPO"], second: "TD3+HER"
+  },
+  {
+    family: "JaxGCRL", task: "Simple Big Maze",
+    scores: ["0.166 ± 0.030", "0.367 ± 0.060", "0.493 ± 0.110", "0.340 ± 0.369", "0.123 ± 0.221", "0.654 ± 0.095", "0.823 ± 0.014"],
+    best: ["ARCPO"], second: "CRL"
+  },
+  {
+    family: "JaxGCRL", task: "Cheetah",
+    scores: ["0.878 ± 0.124", "0.932 ± 0.005", "0.924 ± 0.029", "0.951 ± 0.022", "0.945 ± 0.012", "0.598 ± 0.131", "0.924 ± 0.010"],
+    best: ["TD3"], second: "TD3+HER"
   },
 ];

@@ -6,8 +6,8 @@ function heading(row, label, scope) {
   return cell;
 }
 
-function renderTable(section, rows, grouped) {
-  const table = section.querySelector('table');
+// `second` may name one method or, for ties, several.
+function renderTable(table, download, rows, methods, grouped) {
   const header = table.createTHead().insertRow();
   heading(header, grouped ? 'Task' : 'Task family', 'col');
   for (const method of methods) {
@@ -49,7 +49,7 @@ function renderTable(section, rows, grouped) {
       let number = cell;
       if (result.best.includes(method)) {
         number = document.createElement('strong');
-      } else if (result.second === method) {
+      } else if ([result.second].flat().includes(method)) {
         number = document.createElement('u');
       }
       number.textContent = value.replace('†', '');
@@ -64,7 +64,6 @@ function renderTable(section, rows, grouped) {
   }
 
   // Export exactly the displayed precision, with empty fields for missing results.
-  const download = section.querySelector('a[download]');
   const sheet = csv.map(row => row.map(value =>
     '"' + (value ?? '').replaceAll('"', '""') + '"'
   ).join(',')).join('\r\n');
@@ -72,8 +71,16 @@ function renderTable(section, rows, grouped) {
   download.hidden = false;
 }
 
-renderTable(document.getElementById('success'), successRates, true);
-renderTable(document.getElementById('auc'), normalizedAuc, false);
+for (const [id, rows, columns, grouped] of [
+  ['success', successRates, methods, true],
+  ['auc', normalizedAuc, methods, false],
+]) {
+  const section = document.getElementById(id);
+  renderTable(section.querySelector('table'), section.querySelector('a[download]'), rows, columns, grouped);
+  const jaxgcrl = section.querySelector('.subtable');
+  renderTable(document.getElementById('jaxgcrl-' + id), jaxgcrl.querySelector('a[download]'),
+    id === 'success' ? jaxgcrlSuccessRates : jaxgcrlAuc, jaxgcrlMethods, true);
+}
 
 // Open the requested algorithm or table when a link targets it directly.
 function openLinkedDetails() {
@@ -85,7 +92,7 @@ window.addEventListener('hashchange', openLinkedDetails);
 
 // A canvas captures the first frame of a GIF without requiring a second image file.
 const motionButton = document.getElementById('motion');
-const demos = document.querySelectorAll('#environments img');
+const demos = document.querySelectorAll('.environments img');
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 let stills = motionPreference.matches;
 

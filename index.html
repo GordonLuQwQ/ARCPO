@@ -265,13 +265,13 @@
         <nav aria-label="Results">
           <a href="#pointmaze">PointMaze</a>
           <a href="#jaxgcrl">Learning curves</a>
-          <button type="button" id="motion" aria-controls="environments" hidden>Show stills</button>
+          <button type="button" id="motion" aria-controls="environments jaxgcrl-environments" hidden>Show stills</button>
         </nav>
       </div>
       <p>We test our method in <strong>16 goal-conditioned environments</strong>,
-        12 from Gymnasium-Robotics and four from JaxGCRL.</p>
+        12 from Gymnasium-Robotics and 4 from JaxGCRL.</p>
 
-      <div id="environments" role="group" aria-label="Five example environments from Gymnasium-Robotics">
+      <div id="environments" class="environments" role="group" aria-label="Five example environments from Gymnasium-Robotics">
         <figure>
           <img src="figures/pick_and_place.gif" width="480" height="480" loading="lazy"
                alt="A Fetch robot grasps a block and moves it toward the target.">
@@ -299,6 +299,29 @@
         </figure>
       </div>
 
+      <div id="jaxgcrl-environments" class="environments" role="group" aria-label="The four JaxGCRL environments">
+        <figure>
+          <img src="figures/jaxgcrl_pusher_easy.gif" width="480" height="360" loading="lazy"
+               alt="A robot arm pushes an object across a table to a nearby target.">
+          <figcaption><strong>JaxGCRL</strong>Pusher Easy</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/jaxgcrl_pusher_hard.gif" width="480" height="360" loading="lazy"
+               alt="A robot arm pushes an object across a table to a more distant target.">
+          <figcaption><strong>JaxGCRL</strong>Pusher Hard</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/jaxgcrl_simple_big_maze.gif" width="480" height="360" loading="lazy"
+               alt="A point agent navigates an eight-by-eight grid maze to a goal cell.">
+          <figcaption><strong>JaxGCRL</strong>Simple Big Maze</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/jaxgcrl_cheetah.gif" width="480" height="360" loading="lazy"
+               alt="A planar half-cheetah runs forward to a target position.">
+          <figcaption><strong>JaxGCRL</strong>Cheetah</figcaption>
+        </figure>
+      </div>
+
       <details id="success" class="benchmark">
         <summary>Table 1. Final success rates</summary>
         <div class="section-heading">
@@ -309,31 +332,51 @@
         <div class="table-scroll" tabindex="0" role="region" aria-label="Final success rates by task, scroll horizontally to compare methods">
           <table aria-label="Final success rates on twelve tasks" aria-describedby="success-note rankings"></table>
         </div>
-        <noscript><a href="paper.pdf#page=5">Read Table 1 in the paper (page 5)</a></noscript>
+        <div class="section-heading subtable">
+          <p>On JaxGCRL, ARCPO ranks first on 3 of 4 tasks, including a tie on Cheetah, and second on Pusher Easy.
+            These tasks use the JaxGCRL reference baselines.</p>
+          <a download="arcpo-jaxgcrl-success.csv" aria-label="Download JaxGCRL final success rates as CSV" hidden>CSV ↓</a>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Final success rates on JaxGCRL, scroll horizontally to compare methods">
+          <table id="jaxgcrl-success" aria-label="Final success rates on four JaxGCRL tasks" aria-describedby="success-note rankings"></table>
+        </div>
+        <noscript><a href="paper.pdf#page=5">Read Table 1 in the paper (page 5)</a> and
+          <a href="paper.pdf#page=12">the JaxGCRL table (page 12)</a></noscript>
         <p class="note" id="success-note">Each entry is the mean ± standard deviation over four independent seeds.
-          For each run, we averaged the success rate over the last 10 evaluation epochs.</p>
+          For each run, we averaged the success rate over the last 10 evaluation epochs on Gymnasium-Robotics
+          and over the last 5 of 50 evaluations on JaxGCRL.</p>
       </details>
 
       <details id="auc" class="benchmark">
         <summary>Table 2. Average normalized AUC</summary>
         <div class="section-heading">
-          <p>ARCPO has the highest average normalized AUC in all three task families.</p>
+          <p>ARCPO has the highest average normalized AUC in all three Gymnasium-Robotics task families.</p>
           <a download="arcpo-auc.csv" aria-label="Download normalized AUC as CSV" hidden>CSV ↓</a>
         </div>
         <p class="scroll-tip">Scroll sideways to compare all methods.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Average normalized AUC by task family, scroll horizontally to compare methods">
           <table aria-label="Average normalized AUC by task family" aria-describedby="auc-note rankings"></table>
         </div>
-        <noscript><a href="paper.pdf#page=5">Read Table 2 in the paper (page 5)</a></noscript>
+        <div class="section-heading subtable">
+          <p>On JaxGCRL, ARCPO has the highest normalized AUC on Pusher Easy, Pusher Hard and Simple Big Maze.</p>
+          <a download="arcpo-jaxgcrl-auc.csv" aria-label="Download JaxGCRL normalized AUC as CSV" hidden>CSV ↓</a>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Normalized AUC on JaxGCRL, scroll horizontally to compare methods">
+          <table id="jaxgcrl-auc" aria-label="Normalized AUC on four JaxGCRL tasks" aria-describedby="auc-note rankings"></table>
+        </div>
+        <noscript><a href="paper.pdf#page=5">Read Table 2 in the paper (page 5)</a> and
+          <a href="paper.pdf#page=12">the JaxGCRL table (page 12)</a></noscript>
         <p class="note" id="auc-note">Normalized area under the curve (AUC) averages success over the training
-          horizon. Each row averages four tasks. Higher values indicate better performance during training.</p>
+          horizon. Higher values indicate better performance during training. Each Gymnasium-Robotics row averages
+          four tasks. Each JaxGCRL row is one task, reported as mean ± standard deviation over four seeds.</p>
       </details>
       <div class="note" id="rankings">
         <p>In both tables, <strong>bold</strong> marks the best mean and <u>underlining</u> marks the second best.
           Rankings use unrounded values and do not imply statistical significance.</p>
         <p>† We reproduced these results for tasks the original publications did not evaluate.
           A dash indicates that we did not evaluate QRL on PointMaze because its official implementation
-          lacks the required online training support. <a href="paper.pdf#page=5">Original tables (PDF, p. 5)</a></p>
+          lacks the required online training support. Original tables: <a href="paper.pdf#page=5">Gymnasium-Robotics (PDF, p. 5)</a>,
+          <a href="paper.pdf#page=12">JaxGCRL (PDF, p. 12)</a></p>
       </div>
 
       <div class="landscape" id="pointmaze">
