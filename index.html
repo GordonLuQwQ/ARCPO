@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARCPO · Closing the Replay–Policy Loop</title>
+  <meta name="author" content="Xuerui Wang, Haodong Lu, Jintao Rong, Bolin Ren, Kang Dang, Xiaocan Li">
+  <meta name="description" content="ARCPO adapts replay to recent success and learns from future outcomes in online goal-conditioned reinforcement learning. Explore results on 16 control tasks.">
+  <link rel="icon" href="figures/arcpo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="stylesheet.css">
+  <link rel="stylesheet" href="project.css">
+  <script defer src="results.js"></script>
+  <script defer src="project.js"></script>
+</head>
+<body id="top">
+  <nav class="topbar" aria-label="Page sections">
+    <strong class="brand">
+      <img src="figures/arcpo.svg" width="24" height="24" alt="">
+      ARCPO
+    </strong>
+    <a href="#abstract">Abstract</a>
+    <a href="#algorithm">Algorithm</a>
+    <a href="#results">Results</a>
+    <a href="#citation">BibTeX</a>
+  </nav>
+
+  <main>
+    <header>
+      <h1><strong>Closing the <span>Replay–Policy</span> Loop:</strong>
+        <span>Adaptive Replay Curriculum and Future-Guided Policy Optimization for Online Goal-Conditioned Reinforcement Learning</span></h1>
+      <p class="authors">
+        <span>Xuerui Wang<sup>1*</sup></span>
+        <span>Haodong Lu<sup>2*</sup></span>
+        <span>Jintao Rong<sup>3,4†</sup></span>
+        <span>Bolin Ren<sup>5</sup></span>
+        <span>Kang Dang<sup>5</sup></span>
+        <span>Xiaocan Li<sup>2†</sup></span>
+      </p>
+      <p class="institutions">
+        <span><sup>1</sup>Cornell University</span>
+        <span><sup>2</sup>University of Toronto</span>
+        <span><sup>3</sup>Udeer.ai</span>
+        <span><sup>4</sup>Zhejiang University</span>
+        <span><sup>5</sup>Xi’an Jiaotong-Liverpool University</span>
+      </p>
+      <p class="credits"><span><sup>*</sup>Equal contribution</span> <span><sup>†</sup>Corresponding authors</span></p>
+      <nav class="resources" aria-label="Paper and implementation">
+        <a href="paper.pdf">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 2.5h9l5 5v14H5z M14 2.5v5h5 M8.5 12h7 M8.5 16h7"/>
+          </svg>Paper (PDF)
+        </a>
+        <a href="https://arxiv.org/abs/2612.09383">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 18 18 6M8 6h10v10"/>
+          </svg>arXiv
+        </a>
+        <a href="https://github.com/Xuerui-Wang-oss/ARCPO">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m7 6-6 6 6 6M17 6l6 6-6 6M14 3l-4 18"/>
+          </svg>Code
+        </a>
+      </nav>
+    </header>
+
+    <figure class="overview">
+      <a href="figures/overview.pdf" aria-label="Open the replay and policy diagram as a PDF">
+        <img src="figures/overview.svg" width="932" height="312"
+             alt="Uniform replay samples every trajectory equally. ARCPO shifts replay from goal coverage to goal progress as the policy improves.">
+      </a>
+      <figcaption>
+        <strong>The replay–policy loop.</strong> Recent success guides which trajectories the agent replays.
+        The updated policy then collects new trajectories. <a href="figures/overview.pdf">View PDF</a>
+      </figcaption>
+    </figure>
+
+    <section id="abstract" class="prose">
+      <h2>Abstract</h2>
+      <p>When an agent rarely reaches its goal, which past attempts should it revisit? How can it tell
+        whether an action helped? We introduce <strong>ARCPO</strong>, a method for online goal-conditioned
+        reinforcement learning that uses the agent’s recent success rate to adapt what it learns from.</p>
+      <p>Early in training, the agent replays trajectories that cover a wide range of goals. As its
+        success rate improves, it gives more weight to trajectories that make progress toward the goal.
+        A shared critic learns which future outcomes an action can lead to and estimates the action’s
+        value from task rewards. The policy uses these estimates to choose better actions.</p>
+    </section>
+
+    <section id="algorithm" class="prose">
+      <div class="section-heading">
+        <h2>Algorithm</h2>
+        <a href="paper.pdf#page=3">Method in the paper (pp. 3–6)</a>
+      </div>
+
+      <details id="algorithm-1" class="pseudocode">
+        <summary>Algorithm 1. Adaptive replay curriculum</summary>
+        <figure>
+          <a href="figures/algorithm-1.svg" aria-label="Enlarge Algorithm 1">
+            <img src="figures/algorithm-1.svg" width="966" height="1148" loading="lazy"
+                 alt="Sample trajectories by diversity and goal progress, then use the rollout success rate to adjust the next epoch’s curriculum.">
+          </a>
+          <figcaption><a href="paper.pdf#page=10">Algorithm 1 in the paper (PDF, p. 10)</a></figcaption>
+        </figure>
+      </details>
+
+      <details id="algorithm-2" class="pseudocode">
+        <summary>Algorithm 2. Future-guided policy optimization</summary>
+        <figure>
+          <a href="figures/algorithm-2.svg" aria-label="Enlarge Algorithm 2">
+            <img src="figures/algorithm-2.svg" width="966" height="1528" loading="lazy"
+                 alt="Construct a minibatch, compute the bidirectional InfoNCE and TD losses, then update the actor, critic and target networks.">
+          </a>
+          <figcaption><a href="paper.pdf#page=11">Algorithm 2 in the paper (PDF, p. 11)</a></figcaption>
+        </figure>
+      </details>
+
+      <h3>Adaptive replay curriculum</h3>
+      <p>We use an adaptive curriculum to build a replay distribution over trajectories.
+        For each trajectory, the spread of the achieved goals measures the
+        <strong>degree of exploration</strong>. We estimate <strong>goal-reaching potential</strong>
+        by comparing the final distance to the target with the initial distance.
+        We normalize both scores across the replay buffer and combine the exploration score
+        <math><msub><mover accent="false"><mi>d</mi><mo>~</mo></mover><mi>i</mi></msub></math>
+        and the goal-progress score
+        <math><msub><mover accent="false"><mi>q</mi><mo>~</mo></mover><mi>i</mi></msub></math>
+        to assign each trajectory a sampling probability.</p>
+      <!-- KaTeX rendered to native MathML. Each annotation retains the source formula. -->
+      <div class="equation" id="eq-5">
+        <div class="math-display">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+              <semantics><mrow><msub><mi>P</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>c</mi></mrow></msub><mo stretchy="false">(</mo>
+              <msub><mi>τ</mi><mi>i</mi></msub><mo stretchy="false">)</mo>
+              <mo>=</mo>
+              <mfrac><mrow><msub><mover accent="false"><mi>d</mi><mo>~</mo></mover><mi>i</mi></msub><mo>+</mo><msub><mi>λ</mi><mrow><mi>e</mi>
+              <mo separator="true">,</mo><mi>c</mi></mrow></msub><msub><mover accent="false"><mi>q</mi><mo>~</mo></mover><mi>i</mi></msub></mrow>
+              <mrow><mn>1</mn><mo>+</mo><msub><mi>λ</mi><mrow><mi>e</mi><mo separator="true">,</mo><mi>c</mi></mrow></msub></mrow></mfrac></mrow>
+              <annotation encoding="application/x-tex">P_{e,c}(\tau_i) = \frac{\tilde d_i + \lambda_{e,c}\tilde q_i}{1 + \lambda_{e,c}}</annotation>
+            </semantics></math>
+        </div>
+        <span class="eq-num">(5)</span>
+      </div>
+      <p>Early in training, we favor exploration. After each epoch, we compare the agent’s
+        <strong>success rate</strong> with its recent history to set how fast
+        <math><msub><mi>λ</mi><mrow><mi>e</mi><mo>,</mo><mi>c</mi></mrow></msub></math>
+        grows in the next epoch. A relatively high success rate shifts replay toward goal
+        progress more quickly. A low success rate slows the shift. At each update, we sample
+        trajectories from this distribution and draw a time step uniformly from each one.</p>
+
+      <h3>Learning from future goals with bidirectional InfoNCE</h3>
+      <p>Even when the agent misses its target, its trajectory shows which other goals it reached.
+        We give the critic a <strong>future-aware learning signal</strong> by matching each
+        observation–action pair with a goal achieved later in the same trajectory.</p>
+      <p>In a batch of <math><mi>B</mi></math> pairs,
+        <math><msub><mi>u</mi><mrow><mi>b</mi><mi>j</mi></mrow></msub></math> is the temperature-scaled
+        cosine similarity between the embeddings of observation–action pair
+        <math><mi>b</mi></math> and future goal <math><mi>j</mi></math>.
+        The first term asks each pair to identify its future goal.
+        The second asks each goal to identify the pair that preceded it.</p>
+      <div class="equation" id="eq-17">
+        <div class="math-display">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+              <semantics><mrow><msub><mi>ℒ</mi><mi>InfoNCE</mi></msub>
+              <mo>=</mo><mo>−</mo>
+              <mfrac><mn>1</mn><mrow><mn>2</mn><mi>B</mi></mrow></mfrac>
+              <munderover><mo>∑</mo><mrow><mi>b</mi>
+              <mo>=</mo><mn>1</mn></mrow><mi>B</mi></munderover><mrow><mo fence="true">[</mo>
+              <mtable class="log-terms"><mtr><mtd><mrow>
+              <mi>log</mi><mo>&ApplyFunction;</mo>
+              <mfrac><mrow><mi>exp</mi><mo>&ApplyFunction;</mo><mo stretchy="false">(</mo><msub><mi>u</mi><mrow><mi>b</mi><mi>b</mi></mrow></msub>
+              <mo stretchy="false">)</mo></mrow><mrow>
+              <munderover><mo>∑</mo><mrow><mi>j</mi>
+              <mo>=</mo><mn>1</mn></mrow><mi>B</mi></munderover><mi>exp</mi><mo>&ApplyFunction;</mo><mo stretchy="false">(</mo><msub><mi>u</mi>
+              <mrow><mi>b</mi><mi>j</mi></mrow></msub><mo stretchy="false">)</mo></mrow></mfrac></mrow></mtd></mtr>
+              <mtr><mtd><mrow><mo lspace="0.22em" rspace="0.22em">+</mo>
+              <mi>log</mi><mo>&ApplyFunction;</mo>
+              <mfrac><mrow><mi>exp</mi><mo>&ApplyFunction;</mo><mo stretchy="false">(</mo><msub><mi>u</mi><mrow><mi>b</mi><mi>b</mi></mrow></msub>
+              <mo stretchy="false">)</mo></mrow><mrow>
+              <munderover><mo>∑</mo><mrow><mi>i</mi>
+              <mo>=</mo><mn>1</mn></mrow><mi>B</mi></munderover><mi>exp</mi><mo>&ApplyFunction;</mo><mo stretchy="false">(</mo><msub><mi>u</mi>
+              <mrow><mi>i</mi><mi>b</mi></mrow></msub><mo stretchy="false">)</mo></mrow></mfrac></mrow></mtd></mtr></mtable>
+              <mo fence="true">]</mo></mrow>
+              </mrow>
+              <annotation encoding="application/x-tex">\mathcal{L}_{\mathrm{InfoNCE}} = -\frac{1}{2B}\sum_{b=1}^{B}\left[\log \frac{\exp(u_{bb})}{\sum_{j=1}^{B}\exp(u_{bj})} + \log \frac{\exp(u_{bb})}{\sum_{i=1}^{B}\exp(u_{ib})}\right]</annotation>
+            </semantics></math>
+        </div>
+        <span class="eq-num">(17)</span>
+      </div>
+
+      <h3>Estimating action values with the critic</h3>
+      <p>The critic’s temporal-difference (TD) head estimates the expected return for the task goal.
+        This goal may be relabeled during replay and is sampled independently of the future goal
+        used for contrastive learning. The TD head concatenates the normalized observation–action
+        and task-goal embeddings to predict the action value.</p>
+      <div class="equation" id="eq-18">
+        <div class="math-display">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+              <semantics><mrow><msub><mi>Q</mi><mi mathvariant="normal">Θ</mi></msub><mo stretchy="false">(</mo><msub><mi>𝐨</mi><mrow><msub>
+              <mi>I</mi><mi>b</mi></msub><mo separator="true">,</mo><msub><mi>t</mi><mi>b</mi></msub></mrow></msub><mo separator="true">,</mo>
+              <msub><mi>𝐚</mi><mrow><msub><mi>I</mi><mi>b</mi></msub><mo separator="true">,</mo><msub><mi>t</mi><mi>b</mi></msub></mrow></msub>
+              <mo separator="true">,</mo><msub><mover accent="false"><mi>𝐠</mi><mo>~</mo></mover><mi>b</mi></msub><mo stretchy="false">)</mo>
+              <mo>=</mo><msub><mi>h</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><mo stretchy="false">[</mo><msubsup><mover accent="false">
+              <mi>𝐳</mi><mo>^</mo></mover><mi>b</mi><mi>sa</mi></msubsup><mo separator="true">;</mo><msubsup><mover accent="false"><mi>𝐳</mi>
+              <mo>^</mo></mover><mi>b</mi><mi mathvariant="normal">g</mi></msubsup><mo stretchy="false">]</mo><mo stretchy="false">)</mo></mrow>
+              <annotation encoding="application/x-tex">Q_{\Theta}(\mathbf{o}_{I_b,t_b},\mathbf{a}_{I_b,t_b},\tilde{\mathbf{g}}_b) = h_{\theta}([\hat{\mathbf{z}}_b^{\mathrm{sa}};\hat{\mathbf{z}}_b^{\mathrm{g}}])</annotation>
+            </semantics></math>
+        </div>
+        <span class="eq-num">(18)</span>
+      </div>
+      <p>The target actor selects the next action for the same task goal. We add the immediate
+        reward to the target critic’s discounted estimate of future return. At a terminal
+        transition, only the immediate reward remains.</p>
+      <div class="equation" id="eq-19">
+        <div class="math-display">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+              <semantics><mrow><msubsup><mi>𝐚</mi><mi>b</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup>
+              <mo>=</mo><msub><mi>π</mi><mover accent="false"><mi>ν</mi><mo>‾</mo></mover></msub><mo stretchy="false">(</mo><msub><mi>𝐨</mi><mrow>
+              <msub><mi>I</mi><mi>b</mi></msub><mo separator="true">,</mo><msub><mi>t</mi><mi>b</mi></msub><mo>+</mo><mn>1</mn></mrow></msub>
+              <mo separator="true">,</mo><msub><mover accent="false"><mi>𝐠</mi><mo>~</mo></mover><mi>b</mi></msub><mo stretchy="false">)</mo>
+              </mrow>
+              <annotation encoding="application/x-tex">\mathbf{a}'_b = \pi_{\bar{\nu}}(\mathbf{o}_{I_b,t_b+1},\tilde{\mathbf{g}}_b)</annotation>
+            </semantics></math>
+        </div>
+        <span class="eq-num">(19)</span>
+      </div>
+      <div class="equation" id="eq-20">
+        <div class="math-display">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+              <semantics><mrow><msub><mi>y</mi><mi>b</mi></msub>
+              <mo>=</mo><msub><mi>r</mi><mi>b</mi></msub><mo>+</mo><mi>γ</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>δ</mi>
+              <mi>b</mi></msub><mo stretchy="false">)</mo><msub><mi>Q</mi><mover accent="false"><mi mathvariant="normal">Θ</mi><mo>‾</mo></mover>
+              </msub><mo stretchy="false">(</mo><msub><mi>𝐨</mi><mrow><msub><mi>I</mi><mi>b</mi></msub><mo separator="true">,</mo><msub>
+              <mi>t</mi><mi>b</mi></msub><mo>+</mo><mn>1</mn></mrow></msub><mo separator="true">,</mo><msubsup><mi>𝐚</mi><mi>b</mi>
+              <mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup><mo separator="true">,</mo><msub><mover accent="false"><mi>𝐠</mi>
+              <mo>~</mo></mover><mi>b</mi></msub><mo stretchy="false">)</mo></mrow>
+              <annotation encoding="application/x-tex">y_b = r_b + \gamma(1-\delta_b)Q_{\bar{\Theta}}(\mathbf{o}_{I_b,t_b+1},\mathbf{a}'_b,\tilde{\mathbf{g}}_b)</annotation>
+            </semantics></math>
+        </div>
+        <span class="eq-num">(20)</span>
+      </div>
+      <p>We train the value head by minimizing the mean squared error between its prediction and
+        this one-step target. The stop-gradient operator <math><mi>sg</mi></math> holds the target
+        fixed during the update.</p>
+      <div class="equation" id="eq-21">
+        <div class="math-display">
+          <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+              <semantics><mrow><msub><mi>ℒ</mi><mi>TD</mi></msub>
+              <mo>=</mo>
+              <mfrac><mn>1</mn><mi>B</mi></mfrac>
+              <munderover><mo>∑</mo><mrow><mi>b</mi>
+              <mo>=</mo><mn>1</mn></mrow><mi>B</mi></munderover><msup><mrow><mo fence="true">[</mo><msub><mi>Q</mi><mi mathvariant="normal">Θ</mi>
+              </msub><mo stretchy="false">(</mo><msub><mi>𝐨</mi><mrow><msub><mi>I</mi><mi>b</mi></msub><mo separator="true">,</mo><msub>
+              <mi>t</mi><mi>b</mi></msub></mrow></msub><mo separator="true">,</mo><msub><mi>𝐚</mi><mrow><msub><mi>I</mi><mi>b</mi></msub>
+              <mo separator="true">,</mo><msub><mi>t</mi><mi>b</mi></msub></mrow></msub><mo separator="true">,</mo><msub><mover accent="false">
+              <mi>𝐠</mi><mo>~</mo></mover><mi>b</mi></msub><mo stretchy="false">)</mo><mo>−</mo><mi mathvariant="normal">sg</mi>
+              <mo>&ApplyFunction;</mo><mo stretchy="false">(</mo><msub><mi>y</mi><mi>b</mi></msub><mo stretchy="false">)</mo>
+              <mo fence="true">]</mo></mrow><mn>2</mn></msup></mrow>
+              <annotation encoding="application/x-tex">\mathcal{L}_{\mathrm{TD}} = \frac{1}{B}\sum_{b=1}^{B}\left[Q_{\Theta}(\mathbf{o}_{I_b,t_b},\mathbf{a}_{I_b,t_b},\tilde{\mathbf{g}}_b) - \operatorname{sg}(y_b)\right]^2</annotation>
+            </semantics></math>
+        </div>
+        <span class="eq-num">(21)</span>
+      </div>
+      <p><strong>Both losses update the critic’s shared encoders.</strong> The contrastive loss
+        teaches the critic which goals an action can lead to. The TD loss uses task rewards to
+        estimate the value of that action for a given goal. The actor then favors actions with
+        higher predicted returns.</p>
+
+      <details class="td-reference">
+        <summary>How does this relate to TD InfoNCE?</summary>
+        <p>In <a href="https://proceedings.iclr.cc/paper_files/paper/2024/file/d0528732673f7535f457e8109b0cbf06-Paper-Conference.pdf#page=18">Zheng et al. (ICLR 2024, Appendix D.1)</a>,
+          Equation (17) gives the future-state term of TD InfoNCE. It uses the next step’s
+          predictions to weight candidate future states.</p>
+        <div class="equation" id="eq-td">
+          <div class="math-display">
+            <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+                <semantics><mrow><mi>γ</mi><mtext> </mtext><mrow><mi>𝒞</mi><mi>ℰ</mi></mrow><mo stretchy="false">(</mo><mtext>logits</mtext>
+                <mo>=</mo><msub><mi>F</mi><mtext>future</mtext></msub><mo separator="true">,</mo><mtext> </mtext><mtext>labels</mtext>
+                <mo>=</mo><mi>W</mi><mo stretchy="false">)</mo></mrow>
+                <annotation encoding="application/x-tex">\gamma\,\mathcal{CE}(\text{logits}=F_{\text{future}},\,\text{labels}=W)</annotation>
+              </semantics></math>
+          </div>
+          <span class="eq-num">(17)</span>
+        </div>
+        <p>Here, <math><msub><mi>F</mi><mtext>future</mtext></msub></math> contains the scores
+          for candidate future states, and <math><mi>W</mi></math> supplies the target weights.
+          In ARCPO, we use observed future goals for bidirectional matching and apply TD learning
+          in a separate value head.</p>
+      </details>
+    </section>
+
+    <!-- Results figures and commentary. The numbers in Tables 1 and 2 live in results.js. -->
+    <section id="results">
+      <div class="section-heading">
+        <h2>Results</h2>
+        <nav aria-label="Results">
+          <a href="#pointmaze">PointMaze</a>
+          <a href="#jaxgcrl">Learning curves</a>
+          <button type="button" id="motion" aria-controls="environments" hidden>Show stills</button>
+        </nav>
+      </div>
+      <p>We test our method in <strong>16 goal-conditioned environments</strong>,
+        12 from Gymnasium-Robotics and four from JaxGCRL.</p>
+
+      <div id="environments" role="group" aria-label="Five example environments from Gymnasium-Robotics">
+        <figure>
+          <img src="figures/pick_and_place.gif" width="480" height="480" loading="lazy"
+               alt="A Fetch robot grasps a block and moves it toward the target.">
+          <figcaption><strong>Fetch</strong>Pick and Place</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/slide.gif" width="480" height="480" loading="lazy"
+               alt="A Fetch robot slides a puck across a table toward a target.">
+          <figcaption><strong>Fetch</strong>Slide</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/manipulate_block.gif" width="480" height="480" loading="lazy"
+               alt="A robotic hand rotates a block to match a target orientation.">
+          <figcaption><strong>HandManipulate</strong>Block Rotation</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/manipulate_egg.gif" width="480" height="480" loading="lazy"
+               alt="A robotic hand turns an egg-shaped object to match a target orientation.">
+          <figcaption><strong>HandManipulate</strong>Egg Rotation</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/point_maze.gif" width="480" height="480" loading="lazy"
+               alt="A point agent navigates around the wall of a U-shaped maze.">
+          <figcaption><strong>PointMaze</strong>U-Maze</figcaption>
+        </figure>
+      </div>
+
+      <details id="success" class="benchmark">
+        <summary>Table 1. Final success rates</summary>
+        <div class="section-heading">
+          <p>ARCPO ranks first on 10 of 12 Gymnasium-Robotics tasks, including a tie on Fetch Reach.</p>
+          <a download="arcpo-success.csv" aria-label="Download final success rates as CSV" hidden>CSV ↓</a>
+        </div>
+        <p class="scroll-tip">Scroll sideways to compare ARCPO with all seven baselines.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Final success rates by task, scroll horizontally to compare methods">
+          <table aria-label="Final success rates on twelve tasks" aria-describedby="success-note rankings"></table>
+        </div>
+        <noscript><a href="paper.pdf#page=5">Read Table 1 in the paper (page 5)</a></noscript>
+        <p class="note" id="success-note">Each entry is the mean ± standard deviation over four independent seeds.
+          For each run, we averaged the success rate over the last 10 evaluation epochs.</p>
+      </details>
+
+      <details id="auc" class="benchmark">
+        <summary>Table 2. Average normalized AUC</summary>
+        <div class="section-heading">
+          <p>ARCPO has the highest average normalized AUC in all three task families.</p>
+          <a download="arcpo-auc.csv" aria-label="Download normalized AUC as CSV" hidden>CSV ↓</a>
+        </div>
+        <p class="scroll-tip">Scroll sideways to compare all methods.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Average normalized AUC by task family, scroll horizontally to compare methods">
+          <table aria-label="Average normalized AUC by task family" aria-describedby="auc-note rankings"></table>
+        </div>
+        <noscript><a href="paper.pdf#page=5">Read Table 2 in the paper (page 5)</a></noscript>
+        <p class="note" id="auc-note">Normalized area under the curve (AUC) averages success over the training
+          horizon. Each row averages four tasks. Higher values indicate better performance during training.</p>
+      </details>
+      <div class="note" id="rankings">
+        <p>In both tables, <strong>bold</strong> marks the best mean and <u>underlining</u> marks the second best.
+          Rankings use unrounded values and do not imply statistical significance.</p>
+        <p>† We reproduced these results for tasks the original publications did not evaluate.
+          A dash indicates that we did not evaluate QRL on PointMaze because its official implementation
+          lacks the required online training support. <a href="paper.pdf#page=5">Original tables (PDF, p. 5)</a></p>
+      </div>
+
+      <div class="landscape" id="pointmaze">
+        <figure>
+          <a href="figures/pointmaze.pdf" aria-label="Open the PointMaze value landscapes as a PDF">
+            <img src="figures/pointmaze.svg" width="1250" height="1030" loading="lazy"
+                 alt="Critic signals from CRL, TD-InfoNCE and ARCPO compared with the geodesic reference on three mazes. ARCPO’s rank correlations are 0.991, 0.892 and 0.904.">
+          </a>
+        </figure>
+        <div>
+          <h3>PointMaze value landscapes</h3>
+          <p>On PointMaze-Medium, ARCPO reached a final success rate of <strong>96%</strong>,
+            compared with <strong>54%</strong> for CRL, the strongest baseline on that task.</p>
+          <p>The red star marks the goal. In the rightmost column, brighter cells have shorter paths to
+            the goal around the walls. Spearman’s ρ measures how closely each critic ranks the same
+            locations in that order.</p>
+          <p>On the largest maze, ARCPO reaches <strong>ρ = 0.904</strong>, compared with 0.498 for CRL
+            and 0.303 for TD-InfoNCE.</p>
+          <a href="figures/pointmaze.pdf">View figure (PDF)</a>
+        </div>
+      </div>
+
+      <section id="jaxgcrl">
+        <h3>Learning curves on JaxGCRL</h3>
+        <figure>
+          <a href="paper.pdf#page=6" aria-label="Open Figure 3 on page 6 of the paper">
+            <img src="figures/jaxgcrl.svg" width="1262" height="390" loading="lazy"
+                 alt="Success rates over 50 million steps for Pusher-Easy, Pusher-Hard, Simple-Big-Maze and Cheetah. ARCPO reaches 94% final success on Simple-Big-Maze.">
+          </a>
+          <figcaption>Each line shows mean success over four independent seeds. Shading shows one sample
+            standard deviation. Training ran for 50 million environment steps per task.
+            <a href="paper.pdf#page=6">Figure 3 (PDF, p. 6)</a></figcaption>
+        </figure>
+      </section>
+    </section>
+
+    <section id="citation">
+      <div class="section-heading">
+        <h2>BibTeX</h2>
+        <button type="button" id="copy" aria-live="polite" hidden>Copy BibTeX</button>
+      </div>
+      <pre><code id="bibtex">@misc{wang2026arcpo,
+  title = {Closing the Replay-Policy Loop: Adaptive Replay Curriculum and Future-Guided
+           Policy Optimization for Online Goal-Conditioned Reinforcement Learning},
+  author = {Wang, Xuerui and Lu, Haodong and Rong, Jintao and Ren, Bolin and
+            Dang, Kang and Li, Xiaocan},
+  year = {2026},
+  eprint = {2612.09383},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.LG},
+  url = {https://arxiv.org/abs/2612.09383}
+}</code></pre>
+    </section>
+  </main>
+  <footer>
+    <span>Project page inspired by <a href="https://jonbarron.info/zipnerf/">Zip-NeRF</a>.</span>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+</body>
+</html>

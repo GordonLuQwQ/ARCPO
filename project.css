@@ -1,0 +1,288 @@
+/* Project layout. Typography and colors come from the shared stylesheet. */
+html { scroll-padding-top: 20px; }
+
+body {
+  max-width: 984px;
+  margin: auto;
+  padding: 0 24px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+h1, h2, h3, p, figure, pre { margin: 0; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.24; }
+h1 { font-size: 32px; font-weight: 400; }
+h1 strong { display: block; }
+h1 strong span { white-space: nowrap; }
+h2 { font-size: 22px; font-weight: 700; }
+h3 { font-size: 18px; }
+sup { line-height: 0; }
+p + p, h2 + p, h3 + p, .section-heading + p { margin-top: 10px; }
+
+.topbar, .brand, .section-heading, .section-heading nav, footer {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.topbar {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  gap: 8px;
+  margin-right: auto;
+  letter-spacing: .055em;
+}
+
+header {
+  padding: 28px 0;
+  text-align: center;
+}
+
+.authors, .institutions, .credits, .resources {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.authors { margin-top: 20px; font-weight: 700; }
+.institutions, .credits { margin-top: 5px; }
+.institutions sup, .credits sup { margin-right: 2px; }
+.resources { margin-top: 18px; gap: 12px 34px; }
+.resources a { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.resources svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+figure img { width: 100%; height: auto; display: block; }
+figure > a { display: block; cursor: zoom-in; }
+figcaption, .note, table, button, pre, footer { font-size: 13px; }
+figcaption, .note { margin-top: 10px; }
+figcaption a, .note a { white-space: nowrap; }
+.overview figcaption { text-align: center; text-wrap: balance; }
+
+.prose { max-width: 760px; margin: 32px auto 0; }
+.section-heading, footer { justify-content: space-between; }
+.section-heading, .section-heading nav { flex-wrap: wrap; gap: 6px 16px; }
+
+#algorithm h3 { margin-top: 20px; }
+#algorithm math { font-size: 1.14em; }
+#algorithm p math { line-height: 0; }
+.equation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+.equation:target { background: var(--highlight-bg); }
+.math-display {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 5px 0;
+  scrollbar-width: thin;
+}
+.math-display math { width: max-content; margin: 0 auto; }
+.eq-num { color: var(--text-muted); }
+/* Keep the two directions of InfoNCE on separate lines on small screens. */
+.log-terms mtd { padding: .2em 0; text-align: right; math-style: normal; }
+@media (min-width: 541px) {
+  .log-terms, .log-terms mtr, .log-terms mtd { display: math; }
+}
+.td-reference { margin-top: 12px; }
+summary { color: var(--accent); cursor: pointer; padding: 5px 0; }
+summary:is(:hover, :focus-visible) { color: var(--accent-hover); }
+
+:is(.pseudocode, .benchmark) { border-bottom: 1px solid var(--border); }
+:is(.pseudocode, .benchmark):first-of-type { border-top: 1px solid var(--border); }
+:is(.pseudocode, .benchmark)[open] { padding-bottom: 14px; }
+:is(.pseudocode, .benchmark) summary { padding: 10px 0; }
+.pseudocode:first-of-type { margin-top: 14px; }
+.pseudocode summary { padding-left: 1em; text-indent: -1em; text-wrap: pretty; }
+.pseudocode figure { max-width: 448px; margin: 4px auto 0; text-align: center; }
+
+#results, #citation {
+  border-top: 1px solid var(--border);
+  margin-top: 36px;
+  padding-top: 24px;
+}
+
+#environments {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 18px 0 22px;
+  text-align: center;
+}
+
+#environments figure { width: calc((100% - 48px) / 5); }
+#environments figcaption { margin-top: 6px; line-height: 1.4; }
+#environments strong { display: block; }
+#environments canvas { display: block; width: 100%; height: auto; }
+#environments img[hidden] { display: none; }
+
+.benchmark { container-type: inline-size; }
+.benchmark .section-heading p { flex: 1; }
+#rankings { display: none; margin-top: 16px; }
+.benchmark[open] ~ #rankings { display: block; }
+#rankings p + p { margin-top: 4px; }
+
+.landscape {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  align-items: center;
+  gap: 5%;
+  margin: 28px 0;
+}
+
+.landscape p:last-of-type { margin-bottom: 10px; }
+#jaxgcrl { margin-top: 32px; }
+.scroll-tip { display: none; color: var(--text-muted); font-size: 13px; }
+#jaxgcrl figure { margin-top: 18px; }
+
+/* Only the table scrolls. Keep the task and ARCPO visible when comparing columns. */
+.table-scroll {
+  margin-top: 12px;
+  overflow-x: auto;
+  border-block: 1.5px solid var(--text);
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+th, td { padding: 5px 7px; }
+th:first-child { text-align: left; padding-left: 10px; }
+th[scope="row"] { font-weight: 400; }
+th[scope="rowgroup"] { padding-block: 7px 2px; }
+th[scope="rowgroup"] span { display: block; width: max-content; position: sticky; left: 6px; }
+thead th { padding-block: 8px; }
+thead th, tbody:not(:last-child) tr:last-child > * {
+  border-bottom: 1px solid var(--text);
+}
+
+tbody tr:has(td) + tr > * { border-top: 1px solid var(--border); }
+tr > :first-child:not([scope="rowgroup"]) {
+  position: sticky;
+  left: 0;
+  background: var(--bg);
+}
+
+.ours {
+  background: var(--bg-code);
+  position: sticky;
+  right: 0;
+}
+
+tbody tr:has(td):hover > * { background: var(--bg-code); }
+u { text-underline-offset: 3px; }
+
+button {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-family: inherit;
+  cursor: pointer;
+}
+button:hover { border-color: var(--text-muted); }
+
+pre {
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--bg-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+code { font-family: var(--font-mono); }
+footer { padding: 24px 0; color: var(--text-muted); }
+
+/* Show a whole number of baselines between the two pinned columns. */
+@container (max-width: 869px) {
+  .scroll-tip { display: block; }
+  .table-scroll {
+    --task-width: 110px;
+    --ours-width: 87px;
+    --visible: 1;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: var(--task-width);
+  }
+  th, td { padding: 6px 4px; }
+  th:first-child { padding-left: 4px; }
+  thead th:first-child, th[scope="row"] {
+    min-width: var(--task-width);
+    max-width: var(--task-width);
+    white-space: normal;
+    text-wrap: balance;
+    border-right: 1px solid var(--border);
+  }
+  .ours {
+    min-width: var(--ours-width);
+    max-width: var(--ours-width);
+    border-left: 1px solid var(--border);
+  }
+  .ours span { display: none; }
+  thead th:not(:first-child, .ours) {
+    min-width: calc((100cqw - var(--task-width) - var(--ours-width)) / var(--visible));
+    scroll-snap-align: start;
+  }
+}
+@container (min-width: 389px) { .table-scroll { --visible: 2; } }
+@container (min-width: 485px) { .table-scroll { --visible: 3; } }
+@container (min-width: 581px) { .table-scroll { --visible: 4; } }
+@container (min-width: 677px) { .table-scroll { --visible: 5; } }
+@container (min-width: 773px) { .table-scroll { --visible: 6; } }
+
+@media (max-width: 760px) {
+  .landscape { display: block; }
+  .landscape figure { margin: 0 auto 20px; max-width: 500px; }
+}
+
+@media (max-width: 640px) {
+  body { padding: 0 16px; font-size: 14px; }
+  .topbar, .section-heading nav, .resources { gap: 14px; }
+  .brand { gap: 5px; }
+  header { padding: 22px 0; }
+  h1 strong { letter-spacing: -.02em; }
+  h1 > span { display: block; font-size: 22px; margin-top: 8px; }
+  .authors, .institutions, .credits { gap: 3px 12px; }
+  .authors { margin-top: 16px; }
+  .section-heading nav { width: 100%; }
+  #environments figure { width: calc((100% - 24px) / 3); }
+  #motion { margin-left: auto; }
+  #results, #citation { margin-top: 28px; padding-top: 20px; }
+  pre { padding: 12px; }
+}
+
+@media (max-width: 440px) {
+  .topbar { flex-wrap: wrap; justify-content: center; gap: 8px 16px; }
+  .brand { flex-basis: 100%; justify-content: center; }
+}
+
+@media (max-width: 389px) {
+  .equation { gap: 4px; }
+  #algorithm .math-display math { font-size: min(1.14em, 4.1vw); }
+}
+
+@media (max-width: 370px) {
+  .resources { gap: 10px; }
+  .authors { display: grid; grid-template-columns: auto auto; }
+  #environments figure { width: calc((100% - 12px) / 2); }
+  .section-heading nav { gap: 8px; }
+}
