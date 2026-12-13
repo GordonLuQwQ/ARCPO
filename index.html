@@ -136,7 +136,6 @@
               <annotation encoding="application/x-tex">P_{e,c}(\tau_i) = \frac{\tilde d_i + \lambda_{e,c}\tilde q_i}{1 + \lambda_{e,c}}</annotation>
             </semantics></math>
         </div>
-        <span class="eq-num">(5)</span>
       </div>
       <p>Early in training, we favor exploration. After each epoch, we compare the agent’s
         <strong>success rate</strong> with its recent history to set how fast
@@ -182,7 +181,6 @@
               <annotation encoding="application/x-tex">\mathcal{L}_{\mathrm{InfoNCE}} = -\frac{1}{2B}\sum_{b=1}^{B}\left[\log \frac{\exp(u_{bb})}{\sum_{j=1}^{B}\exp(u_{bj})} + \log \frac{\exp(u_{bb})}{\sum_{i=1}^{B}\exp(u_{ib})}\right]</annotation>
             </semantics></math>
         </div>
-        <span class="eq-num">(17)</span>
       </div>
 
       <h3>Estimating action values with the critic</h3>
@@ -203,7 +201,6 @@
               <annotation encoding="application/x-tex">Q_{\Theta}(\mathbf{o}_{I_b,t_b},\mathbf{a}_{I_b,t_b},\tilde{\mathbf{g}}_b) = h_{\theta}([\hat{\mathbf{z}}_b^{\mathrm{sa}};\hat{\mathbf{z}}_b^{\mathrm{g}}])</annotation>
             </semantics></math>
         </div>
-        <span class="eq-num">(18)</span>
       </div>
       <p>The target actor selects the next action for the same task goal. We add the immediate
         reward to the target critic’s discounted estimate of future return. At a terminal
@@ -219,7 +216,6 @@
               <annotation encoding="application/x-tex">\mathbf{a}'_b = \pi_{\bar{\nu}}(\mathbf{o}_{I_b,t_b+1},\tilde{\mathbf{g}}_b)</annotation>
             </semantics></math>
         </div>
-        <span class="eq-num">(19)</span>
       </div>
       <div class="equation" id="eq-20">
         <div class="math-display">
@@ -234,7 +230,6 @@
               <annotation encoding="application/x-tex">y_b = r_b + \gamma(1-\delta_b)Q_{\bar{\Theta}}(\mathbf{o}_{I_b,t_b+1},\mathbf{a}'_b,\tilde{\mathbf{g}}_b)</annotation>
             </semantics></math>
         </div>
-        <span class="eq-num">(20)</span>
       </div>
       <p>We train the value head by minimizing the mean squared error between its prediction and
         this one-step target. The stop-gradient operator <math><mi>sg</mi></math> holds the target
@@ -256,34 +251,11 @@
               <annotation encoding="application/x-tex">\mathcal{L}_{\mathrm{TD}} = \frac{1}{B}\sum_{b=1}^{B}\left[Q_{\Theta}(\mathbf{o}_{I_b,t_b},\mathbf{a}_{I_b,t_b},\tilde{\mathbf{g}}_b) - \operatorname{sg}(y_b)\right]^2</annotation>
             </semantics></math>
         </div>
-        <span class="eq-num">(21)</span>
       </div>
       <p><strong>Both losses update the critic’s shared encoders.</strong> The contrastive loss
         teaches the critic which goals an action can lead to. The TD loss uses task rewards to
         estimate the value of that action for a given goal. The actor then favors actions with
         higher predicted returns.</p>
-
-      <details class="td-reference">
-        <summary>How does this relate to TD InfoNCE?</summary>
-        <p>In <a href="https://proceedings.iclr.cc/paper_files/paper/2024/file/d0528732673f7535f457e8109b0cbf06-Paper-Conference.pdf#page=18">Zheng et al. (ICLR 2024, Appendix D.1)</a>,
-          Equation (17) gives the future-state term of TD InfoNCE. It uses the next step’s
-          predictions to weight candidate future states.</p>
-        <div class="equation" id="eq-td">
-          <div class="math-display">
-            <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
-                <semantics><mrow><mi>γ</mi><mtext> </mtext><mrow><mi>𝒞</mi><mi>ℰ</mi></mrow><mo stretchy="false">(</mo><mtext>logits</mtext>
-                <mo>=</mo><msub><mi>F</mi><mtext>future</mtext></msub><mo separator="true">,</mo><mtext> </mtext><mtext>labels</mtext>
-                <mo>=</mo><mi>W</mi><mo stretchy="false">)</mo></mrow>
-                <annotation encoding="application/x-tex">\gamma\,\mathcal{CE}(\text{logits}=F_{\text{future}},\,\text{labels}=W)</annotation>
-              </semantics></math>
-          </div>
-          <span class="eq-num">(17)</span>
-        </div>
-        <p>Here, <math><msub><mi>F</mi><mtext>future</mtext></msub></math> contains the scores
-          for candidate future states, and <math><mi>W</mi></math> supplies the target weights.
-          In ARCPO, we use observed future goals for bidirectional matching and apply TD learning
-          in a separate value head.</p>
-      </details>
     </section>
 
     <!-- Results figures and commentary. The numbers in Tables 1 and 2 live in results.js. -->
