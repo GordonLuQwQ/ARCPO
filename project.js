@@ -6,12 +6,13 @@ function heading(row, label, scope) {
   return cell;
 }
 
-// `second` may name one method or, for ties, several.
-function renderTable(table, download, rows, methods, grouped) {
-  const header = table.createTHead().insertRow();
-  heading(header, grouped ? 'Task' : 'Task family', 'col');
-  for (const method of methods) {
-    const column = heading(header, method, 'col');
+// Fill a header row. Shorter method lists leave blank columns before ARCPO,
+// so ARCPO stays in the last, pinned column.
+function headerRow(row, label, methods, width) {
+  heading(row, label, 'col');
+  const padded = [...methods.slice(0, -1), ...Array(width - methods.length).fill(''), methods.at(-1)];
+  for (const method of padded) {
+    const column = heading(row, method, 'col');
     if (method === 'ARCPO') {
       column.className = 'ours';
       const label = document.createElement('span');
@@ -19,68 +20,93 @@ function renderTable(table, download, rows, methods, grouped) {
       column.append(label);
     }
   }
+  return padded;
+}
 
-  const csv = [['Family', ...(grouped ? ['Task'] : []), ...methods]];
-  let body;
-  let family;
-  for (const result of rows) {
-    if (!body || (grouped && family !== result.family)) {
+// Each block is one benchmark with its own baselines. Later blocks get their own header row.
+// `second` may name one method or, for ties, several.
+function renderTable(section, blocks, grouped) {
+  const table = section.querySelector('table');
+  const width = blocks[0].methods.length;
+  const csv = [];
+  blocks.forEach((block, b) => {
+    let columns;
+    let body;
+    let family;
+    if (b === 0) {
+      columns = headerRow(table.createTHead().insertRow(), grouped ? 'Task' : 'Task family', block.methods, width);
+    } else {
       body = table.createTBody();
-      family = result.family;
-      if (grouped) {
-        const title = heading(body.insertRow(), '', 'rowgroup');
-        title.colSpan = methods.length + 1;
-        const label = document.createElement('span');
-        label.textContent = family;
-        title.append(label);
-      }
+      body.className = 'subhead';
+      columns = headerRow(body.insertRow(), block.label, block.methods, width);
+      family = block.label;
     }
-    const row = body.insertRow();
-    heading(row, result.task, 'row');
-    methods.forEach((method, i) => {
-      const cell = row.insertCell();
-      if (method === 'ARCPO') cell.className = 'ours';
-      const value = result.scores[i];
-      if (value === null) {
-        cell.textContent = '–';
-        cell.setAttribute('aria-label', 'Not evaluated');
-        return;
+    csv.push(['Family', 'Task', ...columns]);
+
+    for (const result of block.rows) {
+      if (!body || (grouped && family !== result.family)) {
+        body = table.createTBody();
+        family = result.family;
+        if (grouped) {
+          const title = heading(body.insertRow(), '', 'rowgroup');
+          title.colSpan = width + 1;
+          const label = document.createElement('span');
+          label.textContent = family;
+          title.append(label);
+        }
       }
-      let number = cell;
-      if (result.best.includes(method)) {
-        number = document.createElement('strong');
-      } else if ([result.second].flat().includes(method)) {
-        number = document.createElement('u');
+      const row = body.insertRow();
+      heading(row, result.task, 'row');
+      const values = [];
+      for (const method of columns) {
+        const cell = row.insertCell();
+        if (method === 'ARCPO') cell.className = 'ours';
+        if (method === '') {
+          values.push('');
+          continue;
+        }
+        const value = result.scores[block.methods.indexOf(method)];
+        values.push(value);
+        if (value === null) {
+          cell.textContent = '–';
+          cell.setAttribute('aria-label', 'Not evaluated');
+          continue;
+        }
+        let number = cell;
+        if (result.best.includes(method)) {
+          number = document.createElement('strong');
+        } else if ([result.second].flat().includes(method)) {
+          number = document.createElement('u');
+        }
+        number.textContent = value.replace('†', '');
+        if (number !== cell) cell.append(number);
+        if (value.endsWith('†')) {
+          const mark = document.createElement('sup');
+          mark.textContent = '†';
+          cell.append(mark);
+        }
       }
-      number.textContent = value.replace('†', '');
-      if (number !== cell) cell.append(number);
-      if (value.endsWith('†')) {
-        const mark = document.createElement('sup');
-        mark.textContent = '†';
-        cell.append(mark);
-      }
-    });
-    csv.push([family, ...(grouped ? [result.task] : []), ...result.scores]);
-  }
+      csv.push([result.family, result.task, ...values]);
+    }
+  });
 
   // Export exactly the displayed precision, with empty fields for missing results.
+  const download = section.querySelector('a[download]');
   const sheet = csv.map(row => row.map(value =>
     '"' + (value ?? '').replaceAll('"', '""') + '"'
   ).join(',')).join('\r\n');
-  download.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\uFEFF' + sheet);
+  download.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('﻿' + sheet);
   download.hidden = false;
 }
 
-for (const [id, rows, columns, grouped] of [
-  ['success', successRates, methods, true],
-  ['auc', normalizedAuc, methods, false],
-]) {
-  const section = document.getElementById(id);
-  renderTable(section.querySelector('table'), section.querySelector('a[download]'), rows, columns, grouped);
-  const jaxgcrl = section.querySelector('.subtable');
-  renderTable(document.getElementById('jaxgcrl-' + id), jaxgcrl.querySelector('a[download]'),
-    id === 'success' ? jaxgcrlSuccessRates : jaxgcrlAuc, jaxgcrlMethods, true);
-}
+renderTable(document.getElementById('success'), [
+  { methods, rows: successRates },
+  { label: 'JaxGCRL', methods: jaxgcrlMethods, rows: jaxgcrlSuccessRates },
+], true);
+renderTable(document.getElementById('auc'), [
+  { methods, rows: normalizedAuc },
+  { label: 'JaxGCRL', methods: jaxgcrlMethods, rows: jaxgcrlAuc },
+], false);
 
 // Open the requested algorithm or table when a link targets it directly.
 function openLinkedDetails() {
